@@ -1,11 +1,11 @@
-{
-  "name": "Privater Urlaubsplaner V6.1.3",
-  "short_name": "Urlaubsplaner V6.1.3",
-  "start_url": "./",
-  "scope": "./",
-  "display": "standalone",
-  "background_color": "#f4f4f4",
-  "theme_color": "#bb0a30",
-  "lang": "de-DE",
-  "description": "Robuste PWA V6.1.3 mit lokalem MSAL, Microsoft Graph AppFolder, Zwei-Geräte-Sync und erweitertem Fehlerhandling"
+﻿{
+    "name":  "Privater Urlaubsplaner V6.1.4",
+    "short_name":  "Urlaubsplaner V6.1.4",
+    "start_url":  "./",
+    "scope":  "./",
+    "display":  "standalone",
+    "background_color":  "#f4f4f4",
+    "theme_color":  "#bb0a30",
+    "lang":  "de-DE",
+    "description":  "PWA V6.1.4 mit lokalem MSAL, initialisiertem OneDrive AppFolder und robustem Zwei-GerÃ¤te-Sync"
 }
