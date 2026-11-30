@@ -1,3 +1,0 @@
-Urlaubsplaner PWA V10.1.0
-Cache: urlaubsplaner-v10.1.0
-Schema: 3
