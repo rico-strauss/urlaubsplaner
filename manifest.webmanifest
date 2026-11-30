@@ -1,11 +1,11 @@
 {
-  "name": "Privater Urlaubs- und Freizeitplaner",
-  "short_name": "Urlaubsplaner",
+  "name": "Privater Urlaubsplaner V6.1",
+  "short_name": "Urlaubsplaner V6.1",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f4f4f4",
-  "theme_color": "#1267a5",
+  "theme_color": "#bb0a30",
   "lang": "de-DE",
-  "description": "Privater Urlaubsplaner mit Microsoft-Konto und OneDrive-Synchronisierung"
+  "description": "Gehärteter privater Urlaubsplaner V6.1 mit lokalem MSAL 2.38.4, Microsoft Graph AppFolder und Zwei-Geräte-Sync"
 }

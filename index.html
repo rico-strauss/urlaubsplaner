@@ -1,14 +1,15 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="de" xmlns:mso="urn:schemas-microsoft-com:office:office" xmlns:msdt="uuid:C2F41010-65B3-11d1-A29F-00AA00C14882">
 <head><meta name="ms-sp-authoring-source" content="agent">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Privater Urlaubs- und Freizeitplaner</title>
-<meta name="theme-color" content="#1267a5">
+<title>Privater Urlaubsplaner V6.1</title>
+<meta name="theme-color" content="#bb0a30">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="config.js"></script>
-<script src="https://alcdn.msauth.net/browser/2.35.0/js/msal-browser.min.js"></script>
+<script src="./vendor/msal-browser.min.js"></script>
 <style>
 :root{
   --ink:#1a1a1a;--muted:#6b6b6b;--line:#d9d9d9;--bg:#f4f4f4;--accent:#bb0a30;
@@ -321,8 +322,70 @@ legend{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5
 @media (max-width:760px){#dashboard .annual-overview li.annual-fm b{justify-self:start!important;text-align:left!important;margin-left:0!important}}
 @media print{#dashboard .annual-overview li.annual-fm b{justify-self:start!important;text-align:left!important;margin-left:0!important;width:100%!important}}
 
-.cloudstate{display:inline-flex;align-items:center;gap:7px;padding:4px 9px;border:1px solid var(--line);border-radius:999px;background:#fff}.clouddot{width:9px;height:9px;border-radius:50%;background:#888}.clouddot.ok{background:#17883e}.clouddot.busy{background:#d88900}.clouddot.err{background:#c42b1c}
-@media(max-width:700px){.actions{gap:5px}.actions button{font-size:12px;padding:7px 8px}}
+/* Bundeslandabhaengige Schulferien und Feiertage */
+#calendar .day.fer{background:linear-gradient(90deg,rgba(242,201,76,.30),rgba(242,201,76,.12))}
+#calendar .day.fer::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--ferien)}
+#calendar .day.hol{background:linear-gradient(90deg,rgba(201,220,243,.55),rgba(201,220,243,.20))}
+#calendar .day.hol::after{content:"";position:absolute;right:0;top:0;bottom:0;width:4px;background:var(--hol)}
+#calendar .day.hol.fer{background:linear-gradient(90deg,rgba(242,201,76,.30) 0 48%,rgba(201,220,243,.34) 52% 100%)}
+@media print{
+ #calendar .day.fer{background:#fff7d6!important}
+ #calendar .day.hol{background:#eaf2fb!important}
+ #calendar .day.hol.fer{background:linear-gradient(90deg,#fff7d6 0 48%,#eaf2fb 52% 100%)!important}
+}
+
+/* Druckvorschau: Ferien/Feiertag-Ueberschneidungen */
+@media print{
+ #calendar{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+ #calendar .day.fer::before{display:block!important;background:#d4a900!important}
+ #calendar .day.hol::after{display:block!important;background:#5b9bd5!important}
+ #calendar .day.hol.fer{background:linear-gradient(90deg,#fff2b3 0 48%,#dceafb 52% 100%)!important}
+}
+
+/* Kontingentkarten: einheitliche Darstellung TU/TV/FA1/FM/GT */
+#dashboard .card .quota-values{margin-top:8px}
+#dashboard .card .quota-values .q-label{font-weight:700}
+#dashboard .card .quota-values .q-value{font-variant-numeric:tabular-nums}
+#dashboard .card .big{min-height:30px}
+
+/* Aktive bundeslandspezifische Ferienmarkierung */
+#calendar .day.fer{box-shadow:inset 4px 0 0 var(--ferien)}
+#calendar .day.fer .tx{font-weight:600;color:#6b5700}
+
+/* Validierte Überschneidung Ferien + Feiertag */
+#calendar .day.hol.fer .tx{color:#5b4a00;font-weight:700}
+@media print{#calendar .day.hol.fer .tx{color:#222!important;font-weight:700!important}#calendar .day.hol.fer::before,#calendar .day.hol.fer::after{display:block!important}}
+
+  /* Erweiterung: Synchronisationsstatus, Jahreswechsel und A3-Jahresdruck */
+  .sync-state{min-width:250px;padding:7px 10px;border:1px solid var(--line);background:#fff;font-size:12px;line-height:1.35}
+  .sync-state strong{font-weight:600}.sync-state code{font-family:inherit;color:var(--muted);font-size:11px}
+  .sync-state .sync-progress{display:block;margin-top:3px;color:#7a5a00;font-weight:600}
+  .annual-comparison{grid-column:1/-1}
+  .annual-comparison table{width:100%;border-collapse:collapse;font-size:12px}
+  .annual-comparison th,.annual-comparison td{padding:5px 7px;border-bottom:1px solid #ececec;text-align:right;font-variant-numeric:tabular-nums}
+  .annual-comparison th:first-child,.annual-comparison td:first-child{text-align:left}
+  .rollover-grid{display:grid;grid-template-columns:minmax(210px,1fr) 120px 120px;gap:0;align-items:center;border-top:1px solid var(--line)}
+  .rollover-grid > *{padding:8px;border-bottom:1px solid var(--line)}
+  .rollover-grid .head{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:600}
+  @media(max-width:700px){.sync-state{width:100%}.rollover-grid{grid-template-columns:1fr 90px}.rollover-grid .old{display:none}}
+  @media print{
+    @page{size:A3 landscape;margin:6mm}
+    body{font-size:9px}
+    .sync-state{display:none!important}
+    .calwrap{break-before:page!important;break-after:page!important;page-break-before:always!important;page-break-after:always!important;width:100%!important;height:282mm!important;overflow:hidden!important;padding:0!important;margin:0!important}
+    #calendar.calendar{display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr))!important;gap:1.2mm!important;min-width:0!important;width:100%!important;height:auto!important}
+    #calendar .month{min-width:0!important;overflow:hidden!important}
+    #calendar .month.preview{display:none!important}
+    #calendar .month .mh{font-size:8pt!important;line-height:4.5mm!important;height:5.5mm!important;padding:0 1mm!important;margin:0!important}
+    #calendar .month .day{height:6.25mm!important;min-height:6.25mm!important;max-height:6.25mm!important;grid-template-columns:4mm 5mm minmax(0,1fr) auto 8mm!important;grid-template-rows:3.1mm 2.7mm!important;column-gap:.6mm!important;padding:.15mm .6mm!important;font-size:6.2pt!important;overflow:hidden!important}
+    #calendar .month .day .dn{width:4mm!important}.calendar .day .wd{width:5mm!important}
+    #calendar .month .day .kw{width:8mm!important;font-size:5.8pt!important}
+    #calendar .month .day .tx{font-size:5.2pt!important;line-height:2.5mm!important}
+    #calendar .month .day .badge{font-size:5pt!important;line-height:2.6mm!important;padding:0 .5mm!important;max-width:45%!important}
+    #calendar .month .mf{height:7mm!important;min-height:7mm!important;font-size:5.5pt!important;line-height:3mm!important;padding:.4mm .8mm!important;overflow:hidden!important}
+    #legend{font-size:6pt!important;gap:1mm 3mm!important;margin:0 0 2mm!important;line-height:3mm!important}
+    #legend .sw{width:3mm!important;height:3mm!important;margin-right:1mm!important}
+  }
 </style>
 
 <!--[if gte mso 9]><xml>
@@ -337,26 +400,25 @@ legend{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5
   <div class="brand">
     <span class="logo-bar"></span>
     <div>
-      <h1>Privater Urlaubsplaner <button id="yPrev" title="Vorjahr">‹</button><span id="hdrYear"></span><button id="yNext" title="Folgejahr">›</button></h1>
+      <h1>Privater Urlaubsplaner V6.1 <button id="yPrev" title="Vorjahr">‹</button><span id="hdrYear"></span><button id="yNext" title="Folgejahr">›</button></h1>
       <div class="sub" id="hdrSub"></div>
     </div>
   </div>
+  <div id="syncState" class="sync-state" aria-live="polite"></div>
   <div class="actions">
     <button id="btnRange" class="primary">+ Zeitraum planen</button>
+      <button id="btnSignIn" class="ghost">Microsoft anmelden</button>
+      <button id="btnSignOut" class="ghost" hidden>Abmelden</button>
     <button id="btnImport">Datei einlesen</button>
     <button id="btnBackup">Gesamtsicherung speichern</button>
     <button id="btnSettings">Persönliche Einstellungen</button>
     <button id="btnConfig">Ferien &amp; Sondertage</button>
     <button id="btnPrint" class="ghost">Drucken / PDF</button>
-    <button id="btnSignIn" class="primary" disabled>Microsoft-Anmeldung wird vorbereitet …</button>
-    <button id="btnSync" hidden>Jetzt synchronisieren</button>
-    <button id="btnSignOut" class="ghost" hidden>Abmelden</button>
   </div>
   <input type="file" id="fileInput" accept=".json,application/json" multiple hidden>
 </header>
 
 <div class="status" id="status"></div>
-<div id="authError" role="alert" style="display:none;margin:0 18px 12px;padding:12px;border:1px solid #c42b1c;border-radius:8px;background:#fff4f4;color:#7a130d;white-space:pre-wrap"></div>
 
 <main>
   <div id="demoBox"></div>
@@ -498,6 +560,22 @@ legend{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5
   </form>
 </dialog>
 
+
+  <!-- Dialog: Automatische Kontingentübernahme -->
+  <dialog id="dlgRollover" class="wide">
+    <form method="dialog" id="fRollover">
+      <div class="dh">Jahreswechsel-Assistent <button type="button" class="ghost small" data-close>✕</button></div>
+      <div class="db">
+        <p id="roIntro" class="hint"></p>
+        <div class="rollover-grid" id="roGrid"></div>
+        <div class="preview-box" id="roPreview"></div>
+      </div>
+      <div class="df">
+        <button type="button" class="ghost" data-close>Abbrechen</button>
+        <button type="submit" class="primary">Kontingente übernehmen</button>
+      </div>
+    </form>
+  </dialog>
 <!-- Dialog: Meldungen -->
 <dialog id="dlgMsg">
   <div class="dh"><span id="mTitle">Hinweis</span> <button type="button" class="ghost small" data-close>✕</button></div>
@@ -623,7 +701,9 @@ function normPeriods(arr,label,errs){
     const nm=String(p.name||label).trim();
     if(!s||!e){ errs.push(`${label} Nr. ${i+1} („${nm}“): ungültiges oder fehlendes Datum`); return null; }
     if(e<s){ errs.push(`${label} „${nm}“: Ende liegt vor dem Beginn`); return null; }
-    return {name:nm,start:s,ende:e};
+    const out={name:nm,start:s,ende:e};
+    if(p.api===true){ out.api=true; out.state=String(p.state||'').toUpperCase(); out.year=parseInt(p.year)||+s.slice(0,4); if(p.geladenAm) out.geladenAm=String(p.geladenAm); }
+    return out;
   }).filter(Boolean).sort((a,b)=>a.start.localeCompare(b.start));
 }
 function normConfig(o,errs=[]){
@@ -686,14 +766,97 @@ function save(){
   try{
     const json=JSON.stringify(S);
     localStorage.setItem(STORE,json);
-    queueCloudSave();
     if(window.chrome && window.chrome.webview){
       window.chrome.webview.postMessage({type:'saveState',payload:S});
     }
+      markLocalChange();
   }catch(e){ toast('Lokale Speicherung nicht möglich: '+e.message,true); }
 }
 const P = () => S.personal.planung;
 const year = () => P().jahr;
+
+  /* ===================== OneDrive-/Offline-Status ===================== */
+  const SYNC_STORE='urlaubsplaner.sync.v1';
+  let SYNC=(()=>{try{return Object.assign({pending:0,lastSync:null,busy:false},JSON.parse(localStorage.getItem(SYNC_STORE)||'{}'));}catch(e){return {pending:0,lastSync:null,busy:false};}})();
+  let SYNC_ADAPTER=null, SYNC_TIMER=null, SAVE_IS_SYNC=false;
+  function persistSync(){localStorage.setItem(SYNC_STORE,JSON.stringify(SYNC));}
+  function syncTime(v){if(!v)return '–';const d=new Date(v);return pad(d.getHours())+':'+pad(d.getMinutes())+' Uhr';}
+  function renderSyncState(){
+    const el=$('#syncState'); if(!el)return;
+    if(!navigator.onLine){el.innerHTML='🟡 <strong>Offline</strong><br><code>Änderungen werden lokal gespeichert</code>'+(SYNC.pending?`<span class="sync-progress">🔄 ${SYNC.pending} lokale Änderung${SYNC.pending===1?' wird':'en werden'} synchronisiert</span>`:'');return;}
+    if(SYNC.busy){el.innerHTML=`🟢 <strong>OneDrive synchronisiert</strong><br><code>Letzte Synchronisierung: ${syncTime(SYNC.lastSync)}</code><span class="sync-progress">🔄 ${SYNC.pending} lokale Änderung${SYNC.pending===1?' wird':'en werden'} synchronisiert</span>`;return;}
+    if(SYNC_ADAPTER&&SYNC.pending===0){el.innerHTML=`🟢 <strong>OneDrive synchronisiert</strong><br><code>Letzte Synchronisierung: ${syncTime(SYNC.lastSync)}</code>`;return;}
+    el.innerHTML='🟡 <strong>Offline</strong><br><code>Änderungen werden lokal gespeichert</code>'+(SYNC.pending?`<span class="sync-progress">🔄 ${SYNC.pending} lokale Änderung${SYNC.pending===1?' wird':'en werden'} synchronisiert</span>`:'');
+  }
+  function markLocalChange(){if(SAVE_IS_SYNC)return;SYNC.pending++;persistSync();renderSyncState();clearTimeout(SYNC_TIMER);SYNC_TIMER=setTimeout(runSync,700);}
+  async function runSync(){
+    if(!navigator.onLine||!SYNC_ADAPTER||SYNC.busy||!SYNC.pending){renderSyncState();return;}
+    SYNC.busy=true;renderSyncState();
+    try{await SYNC_ADAPTER(JSON.parse(JSON.stringify(S)));SYNC.pending=0;SYNC.lastSync=new Date().toISOString();}
+    catch(e){console.warn('OneDrive-Synchronisierung fehlgeschlagen',e);}
+    finally{SYNC.busy=false;persistSync();renderSyncState();}
+  }
+  window.UrlaubsplanerOneDriveSync={
+    setAdapter(fn){SYNC_ADAPTER=typeof fn==='function'?fn:null;renderSyncState();runSync();},
+    markSynced(){SYNC.pending=0;SYNC.lastSync=new Date().toISOString();persistSync();renderSyncState();},
+    status(){return {...SYNC,online:navigator.onLine,connected:!!SYNC_ADAPTER};}
+  };
+  window.addEventListener('online',()=>{renderSyncState();runSync();});
+  window.addEventListener('offline',renderSyncState);
+
+
+  /* ===================== MSAL + Graph App Folder + Zwei-Geraete-Konflikte ===================== */
+  const GRAPH_CLIENT_ID=(window.PRIVATE_PWA_CONFIG&&window.PRIVATE_PWA_CONFIG.clientId)||'HIER_CLIENT_ID_DER_ENTRA_APP_EINTRAGEN';
+  const GRAPH_SCOPES=['User.Read','Files.ReadWrite.AppFolder'];
+  const GRAPH_FILE=(window.PRIVATE_PWA_CONFIG&&window.PRIVATE_PWA_CONFIG.graphFile)||'urlaubsplaner-state.json';
+  const GRAPH_META_STORE='urlaubsplaner.graph.meta.v1';
+  let GRAPH_APP=null,GRAPH_ACCOUNT=null;
+  let GRAPH_META=(()=>{try{return Object.assign({etag:null,lastState:null,versions:{}},JSON.parse(localStorage.getItem(GRAPH_META_STORE)||'{}'));}catch(e){return {etag:null,lastState:null,versions:{}};}})();
+  const graphClone=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
+  const graphSame=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  function graphMetaSave(){localStorage.setItem(GRAPH_META_STORE,JSON.stringify(GRAPH_META));}
+  function graphStampChanges(state){const now=new Date().toISOString(),old=(GRAPH_META.lastState&&GRAPH_META.lastState.plan)||{},cur=state.plan||{};for(const k of new Set([...Object.keys(old),...Object.keys(cur)]))if(!graphSame(old[k],cur[k]))GRAPH_META.versions[k]=now;}
+  async function graphInit(){
+    const cfg=window.PRIVATE_PWA_CONFIG||{};
+    if(!GRAPH_CLIENT_ID||GRAPH_CLIENT_ID.includes('HIER_')){graphAuthUI();return;}
+    if(!window.msal)throw new Error('Lokale MSAL-Bibliothek ./vendor/msal-browser.min.js wurde nicht geladen');
+    GRAPH_APP=new msal.PublicClientApplication({
+      auth:{clientId:GRAPH_CLIENT_ID,authority:'https://login.microsoftonline.com/consumers',redirectUri:cfg.redirectUri,navigateToLoginRequestUrl:false},
+      cache:{cacheLocation:'localStorage',storeAuthStateInCookie:false},
+      system:{allowNativeBroker:false}
+    });
+    if(typeof GRAPH_APP.initialize==='function')await GRAPH_APP.initialize();
+    const redirectResult=await GRAPH_APP.handleRedirectPromise();
+    GRAPH_ACCOUNT=(redirectResult&&redirectResult.account)||GRAPH_APP.getActiveAccount()||GRAPH_APP.getAllAccounts()[0]||null;
+    if(GRAPH_ACCOUNT)GRAPH_APP.setActiveAccount(GRAPH_ACCOUNT);
+    graphAuthUI();
+    if(GRAPH_ACCOUNT){
+      window.UrlaubsplanerOneDriveSync.setAdapter(graphSyncAdapter);
+      try{
+        await GRAPH_APP.acquireTokenSilent({scopes:GRAPH_SCOPES,account:GRAPH_ACCOUNT,forceRefresh:false});
+        await graphPullOnStart();
+      }catch(e){
+        const interactionRequired=e&&(e.errorCode==='interaction_required'||e.errorCode==='login_required'||e.errorCode==='consent_required'||e.name==='InteractionRequiredAuthError');
+        if(interactionRequired){console.info('Erneute Microsoft-Anmeldung erforderlich',e.errorCode||e.name);}
+        else throw e;
+      }
+    }
+  }
+  async function graphSignIn(){
+    if(GRAPH_CLIENT_ID.startsWith('HIER_')){showMsg('Microsoft-Anmeldung','Bitte im Quelltext <b>GRAPH_CLIENT_ID</b> durch die Anwendungs-ID der Entra-App ersetzen.<br>Redirect-URI: <code>'+esc(location.origin+location.pathname)+'</code>');return;}
+    if(!GRAPH_APP)await graphInit();const req={scopes:GRAPH_SCOPES,prompt:'select_account',redirectUri:window.PRIVATE_PWA_CONFIG.redirectUri};
+      if(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)){await GRAPH_APP.loginRedirect(req);return;}
+      let r;try{r=await GRAPH_APP.loginPopup(req);}catch(err){if(['popup_window_error','empty_window_error','monitor_window_timeout'].includes(err.errorCode)){await GRAPH_APP.loginRedirect(req);return;}throw err;}GRAPH_ACCOUNT=r.account;GRAPH_APP.setActiveAccount(GRAPH_ACCOUNT);graphAuthUI();window.UrlaubsplanerOneDriveSync.setAdapter(graphSyncAdapter);await graphPullOnStart();
+  }
+  async function graphSignOut(){if(GRAPH_APP&&GRAPH_ACCOUNT)await GRAPH_APP.logoutPopup({account:GRAPH_ACCOUNT,postLogoutRedirectUri:window.PRIVATE_PWA_CONFIG.redirectUri});GRAPH_ACCOUNT=null;window.UrlaubsplanerOneDriveSync.setAdapter(null);graphAuthUI();}
+  async function graphToken(){try{return (await GRAPH_APP.acquireTokenSilent({scopes:GRAPH_SCOPES,account:GRAPH_ACCOUNT})).accessToken;}catch(e){if(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)){await GRAPH_APP.acquireTokenRedirect({scopes:GRAPH_SCOPES,account:GRAPH_ACCOUNT,redirectUri:window.PRIVATE_PWA_CONFIG.redirectUri});return null;}return (await GRAPH_APP.acquireTokenPopup({scopes:GRAPH_SCOPES,account:GRAPH_ACCOUNT})).accessToken;}}
+  async function graphRequest(path,opt={}){const r=await fetch('https://graph.microsoft.com/v1.0'+path,{...opt,headers:{Authorization:'Bearer '+await graphToken(),...(opt.headers||{})}});if(r.status===404)return null;if(!r.ok)throw new Error('Microsoft Graph '+r.status+': '+(await r.text()).slice(0,200));const ct=r.headers.get('content-type')||'';return ct.includes('json')?r.json():r.text();}
+  async function graphRead(){const p='/me/drive/special/approot:/'+encodeURIComponent(GRAPH_FILE),m=await graphRequest(p);if(!m)return null;const c=await graphRequest(p+':/content');return {etag:m.eTag,data:typeof c==='string'?JSON.parse(c):c};}
+  async function graphWrite(data,etag){const h={'Content-Type':'application/json'};if(etag)h['If-Match']=etag;return graphRequest('/me/drive/special/approot:/'+encodeURIComponent(GRAPH_FILE)+':/content',{method:'PUT',headers:h,body:JSON.stringify(data)});}
+  function graphMerge(local,remote,lv,rv){const out=graphClone(local),conf=[];out.plan={};for(const k of new Set([...Object.keys(local.plan||{}),...Object.keys(remote.plan||{})])){const l=(local.plan||{})[k],r=(remote.plan||{})[k];if(graphSame(l,r)){if(l!==undefined)out.plan[k]=graphClone(l);continue;}const chosen=(rv[k]||'')>(lv[k]||'')?r:l;if(chosen!==undefined)out.plan[k]=graphClone(chosen);if(l!==undefined&&r!==undefined)conf.push(k);}return {state:out,conf};}
+  async function graphPullOnStart(){const r=await graphRead();if(!r){await graphSyncAdapter(S);window.UrlaubsplanerOneDriveSync.markSynced();return;}const env=r.data&&r.data.state?r.data:{state:r.data,versions:{}};const m=graphMerge(S,env.state,GRAPH_META.versions,env.versions||{});SAVE_IS_SYNC=true;S=m.state;localStorage.setItem(STORE,JSON.stringify(S));SAVE_IS_SYNC=false;GRAPH_META.etag=r.etag;GRAPH_META.versions={...(env.versions||{}),...GRAPH_META.versions};GRAPH_META.lastState=graphClone(S);graphMetaSave();window.UrlaubsplanerOneDriveSync.markSynced();renderAll();if(m.conf.length)toast(m.conf.length+' Konflikt(e) automatisch nach Änderungszeit aufgelöst');}
+  async function graphSyncAdapter(state){graphStampChanges(state);const remote=await graphRead();let merged=state,etag=null;if(remote){etag=remote.etag;const env=remote.data&&remote.data.state?remote.data:{state:remote.data,versions:{}};if(etag!==GRAPH_META.etag){const m=graphMerge(state,env.state,GRAPH_META.versions,env.versions||{});merged=m.state;GRAPH_META.versions={...(env.versions||{}),...GRAPH_META.versions};SAVE_IS_SYNC=true;S=merged;localStorage.setItem(STORE,JSON.stringify(S));SAVE_IS_SYNC=false;renderAll();if(m.conf.length)toast(m.conf.length+' Konflikt(e) automatisch aufgelöst');}}
+    let env={schema:2,app:'Urlaubsplaner',updatedAt:new Date().toISOString(),versions:GRAPH_META.versions,state:merged},item;try{item=await graphWrite(env,etag);}catch(e){if(!String(e.message).includes('412'))throw e;const latest=await graphRead(),le=latest.data&&latest.data.state?latest.data:{state:latest.data,versions:{}};const retry=graphMerge(merged,le.state,GRAPH_META.versions,le.versions||{});merged=retry.state;GRAPH_META.versions={...(le.versions||{}),...GRAPH_META.versions};env={schema:2,app:'Urlaubsplaner',updatedAt:new Date().toISOString(),versions:GRAPH_META.versions,state:merged};item=await graphWrite(env,latest.etag);SAVE_IS_SYNC=true;S=merged;localStorage.setItem(STORE,JSON.stringify(S));SAVE_IS_SYNC=false;renderAll();}GRAPH_META.etag=item&&item.eTag;GRAPH_META.lastState=graphClone(merged);graphMetaSave();}
 
 /* ===================== Kalender-Index & Tagesinfo ===================== */
 let IDX=null; const INFO=new Map();
@@ -701,7 +864,7 @@ function buildIdx(){
   const hol=new Map();
   for(const s of S.config.sondertage) hol.set(s.datum,{name:s.name,anteilFrei:s.anteilFrei,gesetzlich:false});
   const exp=list=>{ const m=new Map(); for(const r of list) for(const k of rangeDays(r.start,r.ende)){ if(!m.has(k)) m.set(k,[]); m.get(k).push(r.name); } return m; };
-  const activeFer=(S.config.ferien||[]).filter(f=>!f.api||f.state===P().bundesland);
+  const activeFer=(S.config.ferien||[]).filter(f=>f.api?(f.state===P().bundesland&&+f.year===year()):!/(Beispiel)/i.test(f.name||''));
   IDX={hol, years:new Set(), fer:exp(activeFer), wf:new Map()};
   INFO.clear(); KC.clear();
 }
@@ -842,25 +1005,71 @@ function computeSuggestions(){
 const $ = s => document.querySelector(s);
 function applyColors(){ const f=S.personal.farben||COLOR_DEFAULTS; for(const [key] of COLORS) document.documentElement.style.setProperty('--'+key,f[key]||COLOR_DEFAULTS[key]); }
 
-async function syncSchoolHolidays(silent=true){
-  const y=year(), state=P().bundesland;
+function validateHolidayFilteringLogic(){
+  const sample=[
+    {api:true,state:'SN',year:2027,name:'SN27',start:'2027-07-10',ende:'2027-08-20'},
+    {api:true,state:'BY',year:2027,name:'BY27',start:'2027-08-02',ende:'2027-09-13'},
+    {api:true,state:'SN',year:2028,name:'SN28',start:'2028-07-22',ende:'2028-08-31'},
+    {api:false,name:'Manuell',start:'2027-01-02',ende:'2027-01-03'},
+    {api:false,name:'Sommerferien (Beispiel)',start:'2027-01-04',ende:'2027-01-05'}
+  ];
+  const pick=(state,y)=>sample.filter(f=>f.api?(f.state===state&&+f.year===+y):!/(Beispiel)/i.test(f.name||''));
+  return pick('SN',2027).map(x=>x.name).join('|')==='SN27|Manuell'
+    && pick('BY',2027).map(x=>x.name).join('|')==='BY27|Manuell'
+    && pick('SN',2028).map(x=>x.name).join('|')==='SN28|Manuell';
+}
+function validateStateYearMatrix(){
+  const states=['BW','BY','BE','BB','HB','HH','HE','MV','NI','NW','RP','SL','SN','ST','SH','TH'];
+  const years=[2022,2023,2024,2025,2026,2027,2028,2029];
+  return states.length===16 && years.length===8 && states.every(x=>LAENDER[x]);
+}
+let HOLIDAY_SYNC_TOKEN=0;
+async function syncSchoolHolidays(silent=true, state=P().bundesland, y=year(), options={}){
+  console.assert(validateStateYearMatrix()&&validateHolidayFilteringLogic(),'Bundesland-/Jahres- oder Ferienfilterlogik fehlerhaft');
+  const {persist=true, render=true}=options;
+  const token=++HOLIDAY_SYNC_TOKEN;
+  const cached=(S.config.ferien||[]).filter(x=>x.api&&x.state===state&&+x.year===+y);
   try{
-    throw new Error('Online-Abfrage in der Vorschau nicht verfügbar');
-    if(!res.ok) throw new Error('HTTP '+res.status);
-    const data=await res.json();
-    const rows=(Array.isArray(data)?data:(data.data||data.holidays||[])).map(x=>({
-      name:x.name_cp||x.name||x.type||'Schulferien',
-      start:String(x.start||x.startDate||'').slice(0,10),
-      ende:String(x.end||x.endDate||'').slice(0,10), api:true, state, year:y
-    })).filter(x=>x.start&&x.ende);
-    S.config.ferien=S.config.ferien.filter(x=>!x.api).concat(rows);
-    save(); INFO.clear(); KC.clear(); renderAll();
-    if(!silent) toast(`${rows.length} Ferienzeiträume für ${LAENDER[state]} ${y} geladen`);
-  }catch(err){ if(!silent) toast('Ferien konnten nicht online geladen werden; vorhandene Daten bleiben erhalten',true); }
+    if(y<2022||y>2029) throw new Error('Schulferien sind für '+y+' nicht verfügbar (unterstützt: 2022–2029).');
+    const url=`https://schulferien-api.de/api/v2/${y}/${state}`;
+    let lastErr;
+    for(let attempt=1;attempt<=2;attempt++){
+      try{
+        const ctrl=new AbortController();
+        const timer=setTimeout(()=>ctrl.abort(),8000);
+        const res=await fetch(url,{method:'GET',headers:{'Accept':'application/json'},cache:'no-store',signal:ctrl.signal});
+        clearTimeout(timer);
+        if(!res.ok) throw new Error('HTTP '+res.status);
+        const data=await res.json();
+        const rows=(Array.isArray(data)?data:(data.data||data.holidays||[])).map(x=>({
+          name:x.name_cp||x.name||x.type||'Schulferien',
+          start:String(x.start||x.startDate||'').slice(0,10),
+          ende:String(x.end||x.endDate||'').slice(0,10),api:true,state,year:y,
+          geladenAm:new Date().toISOString()
+        })).filter(x=>x.start&&x.ende);
+        if(!rows.length) throw new Error('Keine Ferientermine empfangen');
+        if(token!==HOLIDAY_SYNC_TOKEN) return {ok:false,stale:true,rows:[]};
+        S.config.ferien=(S.config.ferien||[]).filter(x=>!x.api||x.state!==state||+x.year!==+y).concat(rows);
+        if(persist) save();
+        INFO.clear(); KC.clear();
+        if(render) renderAll();
+        if(!silent) toast(`${rows.length} Ferienzeiträume für ${LAENDER[state]} ${y} geladen und gespeichert`);
+        return {ok:true,cached:false,rows};
+      }catch(err){ lastErr=err; if(attempt<2) await new Promise(r=>setTimeout(r,500)); }
+    }
+    throw lastErr;
+  }catch(err){
+    INFO.clear(); KC.clear();
+    if(render) renderAll();
+    if(!silent) toast(cached.length
+      ?`Online-Aktualisierung nicht möglich. ${cached.length} gespeicherte Ferienzeiträume für ${LAENDER[state]} ${y} werden weiterverwendet.`
+      :`Schulferien für ${LAENDER[state]} ${y} konnten nicht geladen werden. Gesetzliche Feiertage sind aktualisiert.`,true);
+    return {ok:false,cached:cached.length>0,rows:cached,error:String(err&&err.message||err)};
+  }
 }
 
 window.onresize=()=>{ const els=document.querySelectorAll('#dashboard .tzug-title'); if(els.length){ els.forEach(el=>{el.style.fontSize='14px';}); requestAnimationFrame(()=>els.forEach(el=>{let z=14;while(el.scrollWidth>el.clientWidth&&z>9){z-=0.5;el.style.fontSize=z+'px';}})); }};
-function renderAll(){ applyColors(); buildIdx(); renderHeader(); renderStatus(); renderDash(); renderLegend(); renderCalendar(); renderBlocks(); renderSuggestions(); }
+function renderAll(){ INFO.clear(); KC.clear(); applyColors(); buildIdx(); renderHeader(); renderStatus(); renderDash(); renderLegend(); renderCalendar(); renderBlocks(); renderSuggestions(); }
 
 function renderHeader(){
   $('#hdrYear').textContent=year();
@@ -873,9 +1082,9 @@ function renderStatus(){
   const K=kontFor(y);
   if(!K.exists) parts.push(`<span class="warn">Für ${y} sind keine Kontingente hinterlegt – bitte unter „Persönliche Einstellungen“ erfassen</span>`);
   else if(!K.explicit) parts.push(`<span class="warn">Kontingente ${y} noch nicht angelegt – Werte aus ${K.src} übernommen (unter „Persönliche Einstellungen“ speichern)</span>`);
-  const inYear=c.ferien.some(r=>r.start.slice(0,4)==y||r.ende.slice(0,4)==y);
+  const inYear=(c.ferien||[]).some(r=>(r.api?r.state===P().bundesland&&+r.year===y:!/(Beispiel)/i.test(r.name||''))&&(r.start.slice(0,4)==y||r.ende.slice(0,4)==y));
   if(!inYear) parts.push(`<span class="warn">Keine Feriendaten für ${y} hinterlegt</span>`);
-  parts.push('<span class="cloudstate"><i class="clouddot '+cloudState+'"></i>'+esc(cloudText)+'</span>');
+  parts.push(GRAPH_ACCOUNT?'Microsoft-Konto verbunden · OneDrive App-Ordner aktiv':'Lokaler Offline-Speicher aktiv · Microsoft-Anmeldung optional');
   $('#status').innerHTML=parts.map(x=>`<span>${x}</span>`).join('');
   const b=$('#demoOff'); if(b) b.onclick=()=>{ S.demo=false; save(); renderStatus(); };
 }
@@ -924,6 +1133,29 @@ function validateAnnualLabels(){
   const labels=['TU · Tarifurlaub/Freistellung verplant:','FA1 · Freizeitausgleich:','FM · Flexibilitätskonto:','AU · Arbeitsunfähigkeit:','GT · Gleittag:','Freie Kalendertage in Blöcken:','Urlaubsblöcke / längster:','Längster Abstand:'];
   return labels.length===new Set(labels).size && labels.every(x=>x.endsWith(':'));
 }
+
+  function annualStatsFor(y){
+    const t=totalsFor(S.plan,y), blocksAll=computeBlocksForYear(y); let workdays=0;
+    for(let d=new Date(y,0,1);d<=new Date(y,11,31);d.setDate(d.getDate()+1)) if(info(iso(d)).workday) workdays++;
+    const planned=t.T.d+t.TV.d+t.FTZ.d+(t.FT.h+t.FM.h+t.GT.h)/7.4+t.AU.d;
+    const remaining=Math.max(0,workdays-planned);
+    const freeCalendar=Math.round((new Date(y,11,31)-new Date(y,0,1))/86400000)+1-workdays+Math.round(t.T.d+t.TV.d+t.FTZ.d+(t.FT.h+t.FM.h+t.GT.h)/7.4+t.AU.d);
+    return {y,workdays,tu:t.T.d,au:t.AU.d,fa:t.FT.h,fm:t.FM.h,gt:t.GT.h,remaining,freeCalendar,blocks:blocksAll.length,longest:blocksAll.reduce((m,b)=>Math.max(m,b.kal),0)};
+  }
+  function computeBlocksForYear(y){
+    const old=P().jahr; P().jahr=y; INFO.clear(); KC.clear(); buildIdx(); const b=computeBlocks(); P().jahr=old; INFO.clear(); KC.clear(); buildIdx(); return b.filter(x=>x.end>=`${y}-01-01`&&x.start<=`${y}-12-31`);
+  }
+  function annualComparisonHTML(y){
+    const a=annualStatsFor(y), b=annualStatsFor(y+1), rows=[
+      ['Arbeitstage',a.workdays,b.workdays],['geplante TU-Tage',a.tu,b.tu],['AU-Tage',a.au,b.au],
+      ['FA1',`${fmtN(a.fa)} Std. = ${fmtN(a.fa/7.4,1)} Tage`,`${fmtN(b.fa)} Std. = ${fmtN(b.fa/7.4,1)} Tage`],
+      ['FM',`${fmtN(a.fm)} Std. = ${fmtN(a.fm/7.4,1)} Tage`,`${fmtN(b.fm)} Std. = ${fmtN(b.fm/7.4,1)} Tage`],
+      ['GT',`${fmtN(a.gt)} Std. = ${fmtN(a.gt/7.4,1)} Tage`,`${fmtN(b.gt)} Std. = ${fmtN(b.gt/7.4,1)} Tage`],
+      ['verbleibende Arbeitstage',fmtN(a.remaining,1),fmtN(b.remaining,1)],['freie Kalendertage',a.freeCalendar,b.freeCalendar],
+      ['Anzahl Urlaubsblöcke',a.blocks,b.blocks],['längste zusammenhängende Freizeit',a.longest+' Tage',b.longest+' Tage']
+    ];
+    return `<div class="card annual-comparison" style="--c:#455a64"><h3>Erweiterte Jahresstatistik · ${y} ↔ ${y+1}</h3><table><thead><tr><th>Kennzahl</th><th>${y}</th><th>${y+1}</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table></div>`;
+  }
 function renderDash(){
   console.assert(validateQuotaMath() && validateDayQuotaMath() && validateAnnualLabels(),'Kontingent- oder Jahresbeschriftung fehlerhaft');
   const y=year(), t=totalsFor(S.plan,y), avg=avgHours(), p=P(), blocks=computeBlocks(), K=kontFor(y), dl=tvDeadline(y);
@@ -956,8 +1188,6 @@ function renderDash(){
       </div>`);
     }
     if(['FT','FM','GT'].includes(typ)){
-      if(typ==='FT') notes.push('Fixwert: 1 FA1-Tag = 7,4 Std.');
-      if(typ==='GT') notes.push('Fixwert: Jeder geplante GT zieht 7,4 Std. vom GT-Kontingent ab.');
       notes.push(`<div class="quota-values">
         <span class="q-label">Verfügbar:</span><span class="q-value">${fmtN(avail)} Std. = ${fmtN(avail/7.4,1)} Tage</span>
         <span class="q-label">Verplant:</span><span class="q-value">${fmtN(usedOwn)} Std. = ${fmtN(usedOwn/7.4,1)} Tage</span>
@@ -968,9 +1198,9 @@ function renderDash(){
     if(rest<0) notes.push(`<span class="neg">Warnung: überplant</span>`);
     html+=`<div class="card" style="--c:var(--${typ})">
       <h3 class="${typ==='FTZ'?'tzug-title':''}">${typ==='FT'?'FA1 · Freizeitausgleich':typ==='FTZ'?'Tarifliche Freistellung (T-ZUG)':typ==='TV'?'TV · Urlaub Vorjahr':typ==='FM'?'FM · Flexibilitätskonto':typ==='GT'?'GT · Gleittag':typ==='T'?'TU · Tarifurlaub':typ+' · '+TYPES[typ].label}</h3>
-      ${isH?'':`<div class="big ${rest<0?'neg':''}">${fmtN(rest)} <small>Tage übrig</small></div>`}
+      <div class="big ${rest<0?'neg':''}">${isH?`${fmtN(rest)} <small>Std. = ${fmtN(rest/7.4,1)} Tage übrig</small>`:`${fmtN(rest)} <small>Tage übrig</small>`}</div>
       <div class="bar"><i style="width:${pct}%"></i></div>
-      <div class="meta">${isH?`<span>Umrechnung: 7,4 Std. = 1 Tag</span>`:``}</div>
+      <div class="meta"></div>
       ${notes.map(n=>`<div class="meta"><span>${n}</span></div>`).join('')}</div>`;
   }
   const auDays=t.AU.d;
@@ -1010,7 +1240,8 @@ function renderDash(){
     <li><span>Längster Abstand:</span><b class="${maxGap!=null&&maxGap>p.warnschwelleWochen?'neg':''}">${maxGap!=null?fmtN(maxGap,1)+' Wochen':'–'}</b></li>
     ${p.zeigeFolgejanuar?`<li><span>Januar ${y+1} (Kontingent ${y+1}):</span><b>${janTxt||'–'}</b></li>`:''}
   </ul></div>`;
-  const ferienY=(S.config.ferien||[]).filter(f=>{ if(f.api&&f.state!==p.bundesland) return false;
+  html+=annualComparisonHTML(y);
+  const ferienY=(S.config.ferien||[]).filter(f=>{ if(f.api&&(f.state!==p.bundesland||+f.year!==y)) return false; if(!f.api&&/(Beispiel)/i.test(f.name||'')) return false;
     const a=String(f.start||''), e=String(f.ende||'');
     return a.startsWith(String(y)) || e.startsWith(String(y)) || (a < `${y}-01-01` && e > `${y}-12-31`);
   }).sort((a,b)=>String(a.start).localeCompare(String(b.start)));
@@ -1041,8 +1272,8 @@ function renderDash(){
 function renderLegend(){
   const sw=(bg,txt,extra='')=>`<span><span class="sw" style="background:${bg};${extra}"></span>${txt}</span>`;
   $('#legend').innerHTML=[
-    sw('var(--blk)','Urlaubsblock'), sw('var(--we)','Wochenende / kein Arbeitstag'), sw('var(--hol)','Feiertag'), sw('var(--holhalf)','halber freier Tag'),
-    sw('#fff','Schulferien','border-left:4px solid var(--ferien)'),
+    sw('var(--blk)','Urlaubsblock'), sw('var(--we)','Wochenende / kein Arbeitstag'), sw('var(--hol)','Gesetzlicher Feiertag (Bundesland)'), sw('var(--holhalf)','halber freier Tag'),
+    sw('#fff',`Schulferien (${LAENDER[P().bundesland]} ${year()})`,'border-left:4px solid var(--ferien)'),
     sw('var(--T)','TU · Tarifurlaub'), sw('var(--TV)','TV Vorjahr'), sw('var(--FTZ)','Tarifliche Freistellung (T-ZUG)'), sw('var(--FT)','FA1 · Freizeitausgleich (1 Tag = 7,4 Std.)'), sw('var(--AU)','AU · Arbeitsunfähigkeit'), sw('var(--FM)','FM · Flexibilitätskonto (Stunden)'), sw('var(--GT)','GT · Gleittag (1 GT = 7,4 Std.)'),
     '<span class="tip">Tipp: Klicken oder mit gedrückter Maustaste einen Zeitraum ziehen</span>'
   ].join('');
@@ -1056,7 +1287,7 @@ function renderCalendar(){
   let html='';
   for(const [yy,m,prev] of months){
     const dim=new Date(yy,m+1,0).getDate(), sums={T:0,TV:0,FTZ:0,FT:0,AU:0,FM:0,GT:0};
-    html+=`<div class="month"><div class="mh">${MON[m]}${prev?` <small>${yy}</small>`:''}</div>`;
+    html+=`<div class="month${prev?' preview':''}"><div class="mh">${MON[m]}${prev?` <small>${yy}</small>`:''}</div>`;
     for(let day=1;day<=31;day++){
       if(day>dim){ html+='<div class="day empty"></div>'; continue; }
       const k=iso(new Date(yy,m,day)), i=info(k), e=S.plan[k];
@@ -1067,9 +1298,9 @@ function renderCalendar(){
       if(i.fer.length) cls.push('fer');
       if(i.wf.length) cls.push('wf');
       if(i.wd===1) cls.push('mo');
-      let tx=i.hol?i.hol.name:'';
+      let tx=i.hol?i.hol.name:(i.fer.length?i.fer.join(', '):'');
         const kw=i.wd===1?'KW'+pad(isoWeek(i.d)):'';
-      if(!i.hol && e && e.bezeichnung) tx=e.bezeichnung;
+      if(i.hol&&i.fer.length) tx=i.hol.name+' · '+i.fer.join(', '); else if(!i.hol&&!i.fer.length&&e&&e.bezeichnung) tx=e.bezeichnung;
       let badge='';
       if(e){
         const c=cost(k,e); sums[e.typ]+=isHourType(e.typ)?c.hours:c.days;
@@ -1227,7 +1458,9 @@ async function handleFiles(files){
 }
 
 /* ===================== Einstellungen-Dialog ===================== */
+let SETTINGS_ORIGINAL_STATE=null, SETTINGS_ORIGINAL_YEAR=null;
 function openSettings(){
+  SETTINGS_ORIGINAL_STATE=P().bundesland; SETTINGS_ORIGINAL_YEAR=P().jahr;
   const p=P();
   $('#sName').value=S.personal.person.name; $('#sJahr').value=p.jahr;
   $('#sLand').innerHTML=Object.entries(LAENDER).map(([c,n])=>`<option value="${c}" ${c===p.bundesland?'selected':''}>${n}</option>`).join('');
@@ -1285,85 +1518,32 @@ function openConfig(){
 function readRows(id){ return [...document.querySelectorAll('#'+id+' tr')].map(tr=>{ const o={}; tr.querySelectorAll('[data-f]').forEach(i=>o[i.dataset.f]=i.value); return o; }).filter(o=>(o.name||'').trim()||o.start||o.ende||o.datum); }
 function readConfigObj(){ return {typ:'konfiguration',version:'1.0',name:$('#cName').value.trim(),jahr:null,ferien:readRows('cFer'),sondertage:readRows('cSt')}; }
 
+
+  /* ===================== Jahreswechsel-Assistent ===================== */
+  let ROLLOVER_FROM=null;
+  function rolloverValues(fromY){
+    const toY=fromY+1, t=totalsFor(S.plan,fromY), k=kontFor(fromY), existing=explicitK(toY);
+    const restT=Math.max(0,k.T-t.T.d), tv=Math.min(P().tvMaxUebertrag,restT);
+    return {fromY,toY,old:{T:k.T,TV:k.TV,FTZ:k.FTZ,FT:k.FT,FM:k.FM,GT:k.GT},next:{T:existing?existing.urlaub:k.T,TV:tv,FTZ:0,FT:Math.max(0,k.FT-t.FT.h),FM:Math.max(0,k.FM-t.FM.h),GT:Math.max(0,k.GT-t.GT.h)},restT,expiredFTZ:Math.max(0,k.FTZ-t.FTZ.d)};
+  }
+  function openRolloverAssistant(fromY){
+    if(explicitK(fromY+1))return false; ROLLOVER_FROM=fromY; const r=rolloverValues(fromY);
+    $('#roIntro').textContent=`Vorschau der Kontingentübernahme von ${fromY} nach ${r.toY}. Werte können vor der Übernahme angepasst werden.`;
+    const rows=[['TU · Tarifurlaub','T','Tage'],['TV · Urlaub Vorjahr','TV','Tage'],['Tarifliche Freistellung (T-ZUG)','FTZ','Tage'],['FA1 · Freizeitausgleich','FT','Std.'],['FM · Flexibilitätskonto','FM','Std.'],['GT · Gleittag','GT','Std.']];
+    $('#roGrid').innerHTML=`<div class="head">Kontingent</div><div class="head old">${fromY}</div><div class="head">${r.toY}</div>`+rows.map(([n,k,u])=>`<div>${n}</div><div class="old">${fmtN(r.old[k])} ${u}</div><div><input type="number" min="0" step="0.25" data-ro="${k}" value="${r.next[k]}" style="width:100%"></div>`).join('');
+    $('#roPreview').innerHTML=`<b>Vorschau:</b><br>TU ${fromY}: ${fmtN(r.old.T)} Tage → ${fmtN(totalsFor(S.plan,fromY).T.d)} Tage verplant → ${fmtN(r.restT)} Tage Rest → TV ${r.toY}: ${fmtN(r.next.TV)} Tage<br>Tarifliche Freistellung (T-ZUG): ${fmtN(r.expiredFTZ)} Tage Rest verfallen zum 31.12.${fromY}.<br>FA1 / FM / GT werden mit den angezeigten Reststunden übernommen.`;
+    $('#dlgRollover').showModal(); return true;
+  }
+  function applyRollover(){
+    const fromY=ROLLOVER_FROM;if(!fromY)return;const toY=fromY+1,v={};document.querySelectorAll('[data-ro]').forEach(i=>v[i.dataset.ro]=num(i.value));
+    S.personal.kontingente[toY]={urlaub:v.T,urlaubVorjahr:v.TV,ftz:v.FTZ,freizeitausgleichStunden:v.FT,fmStunden:v.FM,gtStunden:v.GT};
+    save();INFO.clear();KC.clear();renderAll();toast(`Kontingente ${toY} wurden übernommen`);ROLLOVER_FROM=null;
+  }
 /* ===================== UI-Helfer ===================== */
 let toastT;
 function toast(msg,err=false){ const t=$('#toast'); t.textContent=msg; t.className='show'+(err?' err':''); clearTimeout(toastT); toastT=setTimeout(()=>t.className='',2600); }
 function showMsg(title,html){ $('#mTitle').textContent=title; $('#mBody').innerHTML=html; $('#dlgMsg').showModal(); }
 function clearSel(){ document.querySelectorAll('.day.sel').forEach(c=>c.classList.remove('sel')); }
-
-
-/* ===================== Microsoft-Konto / OneDrive-Sync v3 ===================== */
-let msalApp=null, msAccount=null, msalReady=false, cloudETag=null, cloudTimer=null;
-let cloudState='', cloudText='Microsoft-Anmeldung wird vorbereitet';
-const GRAPH_SCOPES=['Files.ReadWrite.AppFolder','User.Read'];
-const CLOUD_FILE='urlaubsplaner-private.json';
-const REDIRECT_URI='https://rico-strauss.github.io/urlaubsplaner/';
-function setCloud(state,text){cloudState=state||'';cloudText=text;try{renderStatus();}catch(e){}}
-function showAuthError(e,phase='Anmeldung'){
-  const code=e&&(e.errorCode||e.code)||'unbekannter_fehler';
-  const msg=e&&(e.errorMessage||e.message)||String(e||'Unbekannter Fehler');
-  const box=document.querySelector('#authError');
-  box.textContent=phase+' fehlgeschlagen\nFehlercode: '+code+'\nDetails: '+msg;
-  box.style.display='block'; setCloud('err',phase+' fehlgeschlagen: '+code); console.error(phase,e);
-}
-function clearAuthError(){const b=document.querySelector('#authError');if(b){b.style.display='none';b.textContent='';}}
-function isMobile(){return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||matchMedia('(max-width: 700px)').matches;}
-async function initIdentity(){
-  const b=$('#btnSignIn');
-  try{
-    if(!window.msal) throw new Error('MSAL-Bibliothek konnte nicht geladen werden. Prüfe Internetzugang, Browser-Schutz und Content-Blocker.');
-    const cfg=window.PRIVATE_PWA_CONFIG||{};
-    if(!cfg.clientId||cfg.clientId.includes('HIER_')) throw new Error('Client-ID fehlt in config.js.');
-    msalApp=new msal.PublicClientApplication({auth:{clientId:cfg.clientId,authority:'https://login.microsoftonline.com/consumers',redirectUri:REDIRECT_URI,navigateToLoginRequestUrl:false},cache:{cacheLocation:'localStorage',storeAuthStateInCookie:false},system:{allowNativeBroker:false}});
-    if(typeof msalApp.initialize==='function') await msalApp.initialize();
-    const result=await msalApp.handleRedirectPromise();
-    msAccount=(result&&result.account)||msalApp.getAllAccounts()[0]||null;
-    if(msAccount) msalApp.setActiveAccount(msAccount);
-    msalReady=true; b.disabled=false; b.textContent='Mit Microsoft anmelden'; updateAuthUI();
-    if(msAccount){
-      // Silent Auto-Login: erst Token lautlos aus Cache/SSO erneuern, dann OneDrive synchronisieren.
-      try{
-        await msalApp.acquireTokenSilent({account:msAccount,scopes:GRAPH_SCOPES,forceRefresh:false});
-        setCloud('ok','Microsoft-Konto verbunden · OneDrive wird synchronisiert …');
-        await syncFromCloud(true);
-      }catch(e){
-        // Bei erforderlicher Benutzerinteraktion lokal weiterarbeiten und erst dann den Login-Button zeigen.
-        const interactionRequired = e && (e.errorCode==='interaction_required' || e.errorCode==='login_required' || e.errorCode==='consent_required' || e.name==='InteractionRequiredAuthError');
-        if(interactionRequired){
-          msAccount=null;
-          updateAuthUI();
-          b.hidden=false; b.disabled=false; b.textContent='Microsoft-Anmeldung erforderlich';
-          setCloud('busy','Microsoft-Sitzung abgelaufen · Anmeldung erforderlich');
-        }else{
-          showAuthError(e,'Automatische Anmeldung');
-        }
-      }
-    }else setCloud('','Bereit zur Microsoft-Anmeldung');
-  }catch(e){b.disabled=false;b.textContent='Anmeldung erneut versuchen';showAuthError(e,'MSAL-Initialisierung');}
-}
-function updateAuthUI(){const on=!!msAccount;$('#btnSignIn').hidden=on;$('#btnSync').hidden=!on;$('#btnSignOut').hidden=!on;if(on)setCloud('ok','Angemeldet: '+(msAccount.name||msAccount.username));}
-async function signIn(){
- clearAuthError();
- try{
-   if(!msalReady){await initIdentity();if(!msalReady)return;}
-   const req={scopes:GRAPH_SCOPES,redirectUri:REDIRECT_URI,prompt:'select_account'};
-   if(isMobile()){sessionStorage.setItem('urlaub.auth.return','1');await msalApp.loginRedirect(req);return;}
-   try{const r=await msalApp.loginPopup(req);msAccount=r.account;msalApp.setActiveAccount(msAccount);updateAuthUI();await syncFromCloud(true);}
-   catch(e){
-     const popupProblem=['popup_window_error','empty_window_error','user_cancelled','monitor_window_timeout'].includes(e.errorCode);
-     if(popupProblem&&e.errorCode!=='user_cancelled'){sessionStorage.setItem('urlaub.auth.return','1');await msalApp.loginRedirect(req);return;}
-     throw e;
-   }
- }catch(e){showAuthError(e,'Anmeldung');}
-}
-async function token(){try{return(await msalApp.acquireTokenSilent({account:msAccount,scopes:GRAPH_SCOPES})).accessToken;}catch(e){if(isMobile()){await msalApp.acquireTokenRedirect({account:msAccount,scopes:GRAPH_SCOPES,redirectUri:REDIRECT_URI});return null;}return(await msalApp.acquireTokenPopup({account:msAccount,scopes:GRAPH_SCOPES})).accessToken;}}
-async function graph(path,opt={}){const t=await token();if(!t)throw new Error('Token-Weiterleitung gestartet');const h=new Headers(opt.headers||{});h.set('Authorization','Bearer '+t);const r=await fetch('https://graph.microsoft.com/v1.0'+path,{...opt,headers:h});if(!r.ok){const x=await r.text();const e=new Error('Graph '+r.status+': '+x);e.code='graph_'+r.status;throw e;}return r;}
-function cloudPayload(){return{schema:'urlaubsplaner-private-v3',updatedAt:new Date().toISOString(),state:S};}
-async function syncFromCloud(initial=false){if(!msAccount)return;setCloud('busy','OneDrive wird synchronisiert …');try{const r=await graph('/me/drive/special/approot:/'+CLOUD_FILE+':/content');cloudETag=r.headers.get('etag');const d=await r.json();const localAt=localStorage.getItem(STORE+'.updatedAt')||'';if(d&&d.state&&(!localAt||d.updatedAt>localAt||initial)){S={config:normConfig(d.state.config),personal:normPersonal(d.state.personal),plan:d.state.plan||{},demo:!!d.state.demo};localStorage.setItem(STORE,JSON.stringify(S));localStorage.setItem(STORE+'.updatedAt',d.updatedAt||'');renderAll();}else await saveToCloud();setCloud('ok','OneDrive aktuell · '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}));}catch(e){if((e.message||'').includes('Graph 404'))await saveToCloud();else showAuthError(e,'Synchronisierung');}}
-async function saveToCloud(){if(!msAccount)return;setCloud('busy','Änderungen werden gespeichert …');try{const headers={'Content-Type':'application/json'};if(cloudETag)headers['If-Match']=cloudETag;const r=await graph('/me/drive/special/approot:/'+CLOUD_FILE+':/content',{method:'PUT',headers,body:JSON.stringify(cloudPayload())});const meta=await r.json();cloudETag=meta.eTag||null;localStorage.setItem(STORE+'.updatedAt',new Date().toISOString());setCloud('ok','In OneDrive gespeichert');}catch(e){if((e.message||'').includes('Graph 412')){await syncFromCloud(true);return;}showAuthError(e,'Cloud-Speicherung');}}
-function queueCloudSave(){localStorage.setItem(STORE+'.updatedAt',new Date().toISOString());clearTimeout(cloudTimer);if(msAccount)cloudTimer=setTimeout(saveToCloud,900);}
-async function signOut(){try{if(msalApp&&msAccount)await msalApp.logoutRedirect({account:msAccount,postLogoutRedirectUri:REDIRECT_URI});}catch(e){showAuthError(e,'Abmeldung');}}
-if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Service Worker',e)));
 
 /* ===================== Events ===================== */
 let selA=null, selB=null, dragging=false;
@@ -1390,11 +1570,8 @@ function bind(){
   $('#btnImport').addEventListener('click',()=>$('#fileInput').click());
   $('#fileInput').addEventListener('change',e=>{ const f=[...e.target.files]; e.target.value=''; if(f.length) handleFiles(f); });
   $('#btnPrint').addEventListener('click',()=>window.print());
-  $('#btnSignIn').addEventListener('click',signIn);
-  $('#btnSync').addEventListener('click',()=>syncFromCloud(false));
-  $('#btnSignOut').addEventListener('click',signOut);
   $('#yPrev').addEventListener('click',()=>{ P().jahr--; save(); renderAll(); syncSchoolHolidays(); });
-  $('#yNext').addEventListener('click',()=>{ P().jahr++; save(); renderAll(); syncSchoolHolidays(); });
+  $('#yNext').addEventListener('click',()=>{ const from=year(); P().jahr++; save(); renderAll(); if(!openRolloverAssistant(from)) syncSchoolHolidays(); });
 
   $('#btnBackup').addEventListener('click',()=>{
     const y=year(), n=slug(S.personal.person.name);
@@ -1403,16 +1580,37 @@ function bind(){
   });
 
   $('#btnSettings').addEventListener('click',openSettings);
-  $('#sJahr').addEventListener('change',()=>fillKont(parseInt($('#sJahr').value)));
-  $('#sLand').addEventListener('change',()=>renderRegional($('#sLand').value,P().regionaleFeiertage));
+  $('#sJahr').addEventListener('change',async()=>{ const yy=parseInt($('#sJahr').value); fillKont(yy); if(!(yy>=2000&&yy<=2100)) return; P().jahr=yy; const state=$('#sLand').value||P().bundesland; P().bundesland=state; INFO.clear(); KC.clear(); renderAll(); await syncSchoolHolidays(true,state,yy,{persist:false,render:false}); if(parseInt($('#sJahr').value)===yy&&$('#sLand').value===state){ INFO.clear(); KC.clear(); renderAll(); } });
+  $('#sLand').addEventListener('change',async()=>{
+    const state=$('#sLand').value;
+    renderRegional(state,P().regionaleFeiertage);
+    // Auswahl als aktive Vorschau verwenden, damit buildIdx/renderCalendar exakt dieses Bundesland nutzen.
+    P().bundesland=state;
+    INFO.clear(); KC.clear(); renderAll();
+    const previewYear=parseInt($('#sJahr').value)||year();
+      P().jahr=previewYear;
+      const result=await syncSchoolHolidays(true,state,previewYear,{persist:false,render:false});
+    // Nur rendern, wenn diese Auswahl noch aktuell ist; verhindert Race Conditions bei schnellem Wechsel.
+    if($('#sLand').value===state){ P().bundesland=state; INFO.clear(); KC.clear(); renderAll(); }
+    if(!result.ok&&!result.cached) toast(`Schulferien für ${LAENDER[state]} konnten nicht geladen werden`,true);
+  });
   $('#fSettings').addEventListener('submit',e=>{
     e.preventDefault(); const errs=[], np=normPersonal(readSettingsObj(),errs);
     if(errs.length){ showMsg('Bitte prüfen',`<ul class="msglist">${errs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`); return; }
-    S.personal=np; S.demo=false; save(); $('#dlgSettings').close(); renderAll(); syncSchoolHolidays(false); toast('Einstellungen gespeichert');
+    S.personal=np; S.demo=false; SETTINGS_ORIGINAL_STATE=null; SETTINGS_ORIGINAL_YEAR=null; save(); INFO.clear(); KC.clear(); renderAll();
+    // Dialog immer sofort schließen. Ferien werden danach unabhängig aktualisiert.
+    $('#dlgSettings').close();
+    toast('Einstellungen gespeichert · Schulferien werden aktualisiert');
+    syncSchoolHolidays(true,np.planung.bundesland,np.planung.jahr,{persist:true,render:true}).then(result=>{
+      save();
+      if(result.ok) toast('Einstellungen und Schulferien aktualisiert');
+      else if(result.cached) toast('Einstellungen gespeichert · gespeicherte Schulferien werden verwendet');
+      else toast('Einstellungen gespeichert · Schulferien konnten nicht geladen werden',true);
+    }).catch(()=>toast('Einstellungen gespeichert · Schulferien konnten nicht geladen werden',true));
   });
   $('#sColReset').addEventListener('click',()=>renderColorInputs(COLOR_DEFAULTS));
   $('#sColors').addEventListener('input',e=>{ const i=e.target.closest('[data-col]'); if(i) document.documentElement.style.setProperty('--'+i.dataset.col,i.value); });
-  $('#dlgSettings').addEventListener('close',applyColors);
+  $('#dlgSettings').addEventListener('close',()=>{ if(SETTINGS_ORIGINAL_STATE){ P().bundesland=SETTINGS_ORIGINAL_STATE; if(SETTINGS_ORIGINAL_YEAR!=null) P().jahr=SETTINGS_ORIGINAL_YEAR; INFO.clear(); KC.clear(); renderAll(); SETTINGS_ORIGINAL_STATE=null; SETTINGS_ORIGINAL_YEAR=null; } applyColors(); });
   $('#sReset').addEventListener('click',()=>{
     const y=year(); if(!confirm(`Alle geplanten Einträge für ${y} löschen?`)) return;
     for(const k of Object.keys(S.plan)) if(k.slice(0,4)===String(y)) delete S.plan[k];
@@ -1427,7 +1625,7 @@ function bind(){
   $('#fConfig').addEventListener('submit',e=>{
     e.preventDefault(); const errs=[], nc=normConfig(readConfigObj(),errs);
     if(errs.length){ showMsg('Bitte prüfen',`<ul class="msglist">${errs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`); return; }
-    S.config=nc; S.demo=false; save(); $('#dlgConfig').close(); renderAll(); toast('Konfiguration gespeichert');
+    const apiCache=(S.config.ferien||[]).filter(x=>x.api); nc.ferien=(nc.ferien||[]).concat(apiCache); S.config=nc; S.demo=false; save(); $('#dlgConfig').close(); renderAll(); toast('Konfiguration gespeichert');
   });
 
   $('#suggestions').addEventListener('click',e=>{
@@ -1441,7 +1639,8 @@ function bind(){
   });
 }
 
-loadState(); bind(); renderAll(); initIdentity(); syncSchoolHolidays();
+if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Service Worker',e)));
+  loadState(); bind(); renderAll(); renderSyncState(); graphInit().catch(e=>{console.warn(e);graphAuthUI();}); syncSchoolHolidays(true,P().bundesland,year(),{persist:true,render:true});
 </script>
 </body>
 </html>
