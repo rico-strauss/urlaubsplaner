@@ -1,11 +1,11 @@
-﻿{
-    "name":  "Privater Urlaubsplaner V6.1.4",
-    "short_name":  "Urlaubsplaner V6.1.4",
-    "start_url":  "./",
-    "scope":  "./",
-    "display":  "standalone",
-    "background_color":  "#f4f4f4",
-    "theme_color":  "#bb0a30",
-    "lang":  "de-DE",
-    "description":  "PWA V6.1.4 mit lokalem MSAL, initialisiertem OneDrive AppFolder und robustem Zwei-GerÃ¤te-Sync"
+{
+  "name": "Privater Urlaubsplaner V10",
+  "short_name": "Urlaubsplaner V10",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f4f4",
+  "theme_color": "#bb0a30",
+  "lang": "de-DE",
+  "description": "Urlaubsplaner V10 als gehärtete PWA auf Basis 6.1.4 mit lokalem MSAL, OneDrive AppFolder und Zwei-Geräte-Sync"
 }
