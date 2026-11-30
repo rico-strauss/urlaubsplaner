@@ -1,0 +1,11 @@
+﻿{
+    "name":  "Privater Urlaubsplaner V10.2",
+    "short_name":  "Urlaubsplaner V10.2",
+    "start_url":  "./",
+    "scope":  "./",
+    "display":  "standalone",
+    "background_color":  "#f4f4f4",
+    "theme_color":  "#bb0a30",
+    "lang":  "de-DE",
+    "description":  "V10.2 mit Cloud-First-Start, Legacy-Migration und feldgenauer Synchronisation"
+}
