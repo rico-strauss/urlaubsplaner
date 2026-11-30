@@ -3,7 +3,7 @@
 <head><meta name="ms-sp-authoring-source" content="agent">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Privater Urlaubsplaner V6.1</title>
+<title>Privater Urlaubsplaner V6.1.1</title>
 <meta name="theme-color" content="#bb0a30">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -400,7 +400,7 @@ legend{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5
   <div class="brand">
     <span class="logo-bar"></span>
     <div>
-      <h1>Privater Urlaubsplaner V6.1 <button id="yPrev" title="Vorjahr">‹</button><span id="hdrYear"></span><button id="yNext" title="Folgejahr">›</button></h1>
+      <h1>Privater Urlaubsplaner V6.1.1 <button id="yPrev" title="Vorjahr">‹</button><span id="hdrYear"></span><button id="yNext" title="Folgejahr">›</button></h1>
       <div class="sub" id="hdrSub"></div>
     </div>
   </div>
@@ -1570,6 +1570,8 @@ function bind(){
   $('#btnImport').addEventListener('click',()=>$('#fileInput').click());
   $('#fileInput').addEventListener('change',e=>{ const f=[...e.target.files]; e.target.value=''; if(f.length) handleFiles(f); });
   $('#btnPrint').addEventListener('click',()=>window.print());
+  $('#btnSignIn').addEventListener('click',async()=>{try{await graphSignIn();}catch(e){console.error('Microsoft-Anmeldung',e);toast('Microsoft-Anmeldung fehlgeschlagen: '+(e.errorCode||e.message||e),true);}});
+  $('#btnSignOut').addEventListener('click',async()=>{try{await graphSignOut();}catch(e){console.error('Microsoft-Abmeldung',e);toast('Microsoft-Abmeldung fehlgeschlagen: '+(e.errorCode||e.message||e),true);}});
   $('#yPrev').addEventListener('click',()=>{ P().jahr--; save(); renderAll(); syncSchoolHolidays(); });
   $('#yNext').addEventListener('click',()=>{ const from=year(); P().jahr++; save(); renderAll(); if(!openRolloverAssistant(from)) syncSchoolHolidays(); });
 

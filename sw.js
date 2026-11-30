@@ -1,4 +1,4 @@
-const CACHE='urlaubsplaner-private-v6-1-20261130';
+const CACHE='urlaubsplaner-private-v6-1-1-20261130';
 const CORE=['./','./index.html','./config.js','./manifest.webmanifest','./vendor/msal-browser.min.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
