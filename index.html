@@ -3,7 +3,7 @@
 <head><meta name="ms-sp-authoring-source" content="agent">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Privater Urlaubsplaner V6.1.1</title>
+<title>Privater Urlaubsplaner V6.1.3</title>
 <meta name="theme-color" content="#bb0a30">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -400,7 +400,7 @@ legend{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5
   <div class="brand">
     <span class="logo-bar"></span>
     <div>
-      <h1>Privater Urlaubsplaner V6.1.1 <button id="yPrev" title="Vorjahr">‹</button><span id="hdrYear"></span><button id="yNext" title="Folgejahr">›</button></h1>
+      <h1>Privater Urlaubsplaner V6.1.3 <button id="yPrev" title="Vorjahr">‹</button><span id="hdrYear"></span><button id="yNext" title="Folgejahr">›</button></h1>
       <div class="sub" id="hdrSub"></div>
     </div>
   </div>
@@ -793,7 +793,7 @@ const year = () => P().jahr;
     if(!navigator.onLine||!SYNC_ADAPTER||SYNC.busy||!SYNC.pending){renderSyncState();return;}
     SYNC.busy=true;renderSyncState();
     try{await SYNC_ADAPTER(JSON.parse(JSON.stringify(S)));SYNC.pending=0;SYNC.lastSync=new Date().toISOString();}
-    catch(e){console.warn('OneDrive-Synchronisierung fehlgeschlagen',e);}
+    catch(e){console.warn('OneDrive-Synchronisierung fehlgeschlagen',e);if(e&&e.code!=='redirect_started')toast('OneDrive-Synchronisierung fehlgeschlagen: '+((e&&e.code)||e.message||e),true);}
     finally{SYNC.busy=false;persistSync();renderSyncState();}
   }
   window.UrlaubsplanerOneDriveSync={
@@ -842,15 +842,85 @@ const year = () => P().jahr;
       }
     }
   }
-  async function graphSignIn(){
-    if(GRAPH_CLIENT_ID.startsWith('HIER_')){showMsg('Microsoft-Anmeldung','Bitte im Quelltext <b>GRAPH_CLIENT_ID</b> durch die Anwendungs-ID der Entra-App ersetzen.<br>Redirect-URI: <code>'+esc(location.origin+location.pathname)+'</code>');return;}
-    if(!GRAPH_APP)await graphInit();const req={scopes:GRAPH_SCOPES,prompt:'select_account',redirectUri:window.PRIVATE_PWA_CONFIG.redirectUri};
-      if(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)){await GRAPH_APP.loginRedirect(req);return;}
-      let r;try{r=await GRAPH_APP.loginPopup(req);}catch(err){if(['popup_window_error','empty_window_error','monitor_window_timeout'].includes(err.errorCode)){await GRAPH_APP.loginRedirect(req);return;}throw err;}GRAPH_ACCOUNT=r.account;GRAPH_APP.setActiveAccount(GRAPH_ACCOUNT);graphAuthUI();window.UrlaubsplanerOneDriveSync.setAdapter(graphSyncAdapter);await graphPullOnStart();
+  function graphAuthUI(){
+    const signIn=$('#btnSignIn'),signOut=$('#btnSignOut');
+    if(signIn)signIn.hidden=!!GRAPH_ACCOUNT;
+    if(signOut)signOut.hidden=!GRAPH_ACCOUNT;
   }
-  async function graphSignOut(){if(GRAPH_APP&&GRAPH_ACCOUNT)await GRAPH_APP.logoutPopup({account:GRAPH_ACCOUNT,postLogoutRedirectUri:window.PRIVATE_PWA_CONFIG.redirectUri});GRAPH_ACCOUNT=null;window.UrlaubsplanerOneDriveSync.setAdapter(null);graphAuthUI();}
-  async function graphToken(){try{return (await GRAPH_APP.acquireTokenSilent({scopes:GRAPH_SCOPES,account:GRAPH_ACCOUNT})).accessToken;}catch(e){if(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)){await GRAPH_APP.acquireTokenRedirect({scopes:GRAPH_SCOPES,account:GRAPH_ACCOUNT,redirectUri:window.PRIVATE_PWA_CONFIG.redirectUri});return null;}return (await GRAPH_APP.acquireTokenPopup({scopes:GRAPH_SCOPES,account:GRAPH_ACCOUNT})).accessToken;}}
-  async function graphRequest(path,opt={}){const r=await fetch('https://graph.microsoft.com/v1.0'+path,{...opt,headers:{Authorization:'Bearer '+await graphToken(),...(opt.headers||{})}});if(r.status===404)return null;if(!r.ok)throw new Error('Microsoft Graph '+r.status+': '+(await r.text()).slice(0,200));const ct=r.headers.get('content-type')||'';return ct.includes('json')?r.json():r.text();}
+  let GRAPH_INTERACTION_BUSY=false;
+  function graphErrorInfo(e){
+    const code=(e&&(e.errorCode||e.code||e.name))||'unbekannter_fehler';
+    let detail=(e&&(e.errorMessage||e.message))||String(e||'Unbekannter Fehler');
+    if(detail.length>600)detail=detail.slice(0,600)+'…';
+    const hints={
+      interaction_in_progress:'Eine Anmeldung läuft bereits. Bitte kurz warten und erneut versuchen.',
+      user_cancelled:'Die Microsoft-Anmeldung wurde abgebrochen.',
+      popup_window_error:'Das Anmeldefenster wurde blockiert. Die App versucht ersatzweise eine Weiterleitung.',
+      monitor_window_timeout:'Das Anmeldefenster hat nicht rechtzeitig geantwortet. Bitte Popup-Schutz prüfen.',
+      login_required:'Die Microsoft-Sitzung ist abgelaufen. Bitte erneut anmelden.',
+      interaction_required:'Microsoft benötigt eine erneute interaktive Anmeldung.',
+      consent_required:'Die angeforderten Microsoft-Graph-Berechtigungen müssen bestätigt werden.',
+      token_request_failed:'Token konnte nicht abgerufen werden. Internetverbindung und Microsoft-Sitzung prüfen.'
+    };
+    return {code,detail,hint:hints[code]||'Bitte Internetverbindung, Microsoft-Konto und Entra-Konfiguration prüfen.'};
+  }
+  function graphShowError(phase,e){
+    const x=graphErrorInfo(e);console.error(phase,e);
+    showMsg(phase+' fehlgeschlagen','<b>Fehlercode:</b> <code>'+esc(x.code)+'</code><br><b>Hinweis:</b> '+esc(x.hint)+'<br><details><summary>Technische Details</summary><code>'+esc(x.detail)+'</code></details>');
+    return x;
+  }
+  function graphInteractionRequired(e){return !!(e&&(e.errorCode==='interaction_required'||e.errorCode==='login_required'||e.errorCode==='consent_required'||e.name==='InteractionRequiredAuthError'));}
+  async function graphWithTimeout(promise,ms,label){let timer;try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>{const e=new Error(label+' Zeitüberschreitung nach '+ms+' ms');e.code='timeout';reject(e);},ms);})]);}finally{clearTimeout(timer);}}
+  function graphSetBusy(busy){GRAPH_INTERACTION_BUSY=busy;const a=$('#btnSignIn'),o=$('#btnSignOut');if(a)a.disabled=busy;if(o)o.disabled=busy;}
+  async function graphSignIn(){
+    if(GRAPH_INTERACTION_BUSY)return;
+    if(!navigator.onLine){showMsg('Microsoft-Anmeldung','Keine Internetverbindung. Die App bleibt lokal nutzbar.');return;}
+    if(!GRAPH_CLIENT_ID||GRAPH_CLIENT_ID.includes('HIER_')){showMsg('Microsoft-Anmeldung','Client-ID fehlt in config.js.');return;}
+    graphSetBusy(true);
+    try{
+      if(!GRAPH_APP)await graphInit();
+      if(!GRAPH_APP)throw new Error('MSAL-Anwendung konnte nicht initialisiert werden');
+      const req={scopes:GRAPH_SCOPES,prompt:'select_account',redirectUri:window.PRIVATE_PWA_CONFIG.redirectUri};
+      if(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)){await GRAPH_APP.loginRedirect(req);return;}
+      let r;
+      try{r=await graphWithTimeout(GRAPH_APP.loginPopup(req),120000,'Microsoft-Anmeldung');}
+      catch(err){if(['popup_window_error','empty_window_error','monitor_window_timeout'].includes(err&&err.errorCode)){await GRAPH_APP.loginRedirect(req);return;}throw err;}
+      if(!r||!r.account)throw new Error('Microsoft-Anmeldung lieferte kein Konto zurück');
+      GRAPH_ACCOUNT=r.account;GRAPH_APP.setActiveAccount(GRAPH_ACCOUNT);graphAuthUI();
+      window.UrlaubsplanerOneDriveSync.setAdapter(graphSyncAdapter);
+      await graphPullOnStart();toast('Microsoft-Konto verbunden');
+    }catch(e){graphShowError('Microsoft-Anmeldung',e);}
+    finally{graphSetBusy(false);graphAuthUI();}
+  }
+  async function graphSignOut(){
+    if(GRAPH_INTERACTION_BUSY)return;graphSetBusy(true);
+    try{
+      if(GRAPH_APP&&GRAPH_ACCOUNT)await graphWithTimeout(GRAPH_APP.logoutPopup({account:GRAPH_ACCOUNT,postLogoutRedirectUri:window.PRIVATE_PWA_CONFIG.redirectUri}),60000,'Microsoft-Abmeldung');
+      GRAPH_ACCOUNT=null;window.UrlaubsplanerOneDriveSync.setAdapter(null);graphAuthUI();toast('Microsoft-Konto abgemeldet');
+    }catch(e){graphShowError('Microsoft-Abmeldung',e);}
+    finally{graphSetBusy(false);graphAuthUI();}
+  }
+  async function graphToken(interactive=true){
+    if(!GRAPH_APP||!GRAPH_ACCOUNT){const e=new Error('Kein Microsoft-Konto verbunden');e.code='login_required';throw e;}
+    try{return (await graphWithTimeout(GRAPH_APP.acquireTokenSilent({scopes:GRAPH_SCOPES,account:GRAPH_ACCOUNT}),30000,'Stiller Tokenabruf')).accessToken;}
+    catch(e){
+      if(!interactive||!graphInteractionRequired(e))throw e;
+      const req={scopes:GRAPH_SCOPES,account:GRAPH_ACCOUNT,redirectUri:window.PRIVATE_PWA_CONFIG.redirectUri};
+      if(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)){await GRAPH_APP.acquireTokenRedirect(req);return null;}
+      return (await graphWithTimeout(GRAPH_APP.acquireTokenPopup(req),120000,'Token-Anforderung')).accessToken;
+    }
+  }
+  async function graphRequest(path,opt={}){
+    if(!navigator.onLine){const e=new Error('Keine Internetverbindung');e.code='offline';throw e;}
+    const token=await graphToken(true);if(!token){const e=new Error('Token-Weiterleitung gestartet');e.code='redirect_started';throw e;}
+    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),45000);
+    try{
+      const headers=new Headers(opt.headers||{});headers.set('Authorization','Bearer '+token);
+      const r=await fetch('https://graph.microsoft.com/v1.0'+path,{...opt,headers,signal:ctrl.signal});
+      if(!r.ok){const body=await r.text();const e=new Error('Graph '+r.status+': '+body);e.code='graph_'+r.status;e.status=r.status;throw e;}return r;
+    }catch(e){if(e.name==='AbortError'){e=new Error('Microsoft Graph Zeitüberschreitung');e.code='graph_timeout';}throw e;}
+    finally{clearTimeout(timer);}
+  }
   async function graphRead(){const p='/me/drive/special/approot:/'+encodeURIComponent(GRAPH_FILE),m=await graphRequest(p);if(!m)return null;const c=await graphRequest(p+':/content');return {etag:m.eTag,data:typeof c==='string'?JSON.parse(c):c};}
   async function graphWrite(data,etag){const h={'Content-Type':'application/json'};if(etag)h['If-Match']=etag;return graphRequest('/me/drive/special/approot:/'+encodeURIComponent(GRAPH_FILE)+':/content',{method:'PUT',headers:h,body:JSON.stringify(data)});}
   function graphMerge(local,remote,lv,rv){const out=graphClone(local),conf=[];out.plan={};for(const k of new Set([...Object.keys(local.plan||{}),...Object.keys(remote.plan||{})])){const l=(local.plan||{})[k],r=(remote.plan||{})[k];if(graphSame(l,r)){if(l!==undefined)out.plan[k]=graphClone(l);continue;}const chosen=(rv[k]||'')>(lv[k]||'')?r:l;if(chosen!==undefined)out.plan[k]=graphClone(chosen);if(l!==undefined&&r!==undefined)conf.push(k);}return {state:out,conf};}
@@ -1570,8 +1640,8 @@ function bind(){
   $('#btnImport').addEventListener('click',()=>$('#fileInput').click());
   $('#fileInput').addEventListener('change',e=>{ const f=[...e.target.files]; e.target.value=''; if(f.length) handleFiles(f); });
   $('#btnPrint').addEventListener('click',()=>window.print());
-  $('#btnSignIn').addEventListener('click',async()=>{try{await graphSignIn();}catch(e){console.error('Microsoft-Anmeldung',e);toast('Microsoft-Anmeldung fehlgeschlagen: '+(e.errorCode||e.message||e),true);}});
-  $('#btnSignOut').addEventListener('click',async()=>{try{await graphSignOut();}catch(e){console.error('Microsoft-Abmeldung',e);toast('Microsoft-Abmeldung fehlgeschlagen: '+(e.errorCode||e.message||e),true);}});
+  $('#btnSignIn').addEventListener('click',graphSignIn);
+  $('#btnSignOut').addEventListener('click',graphSignOut);
   $('#yPrev').addEventListener('click',()=>{ P().jahr--; save(); renderAll(); syncSchoolHolidays(); });
   $('#yNext').addEventListener('click',()=>{ const from=year(); P().jahr++; save(); renderAll(); if(!openRolloverAssistant(from)) syncSchoolHolidays(); });
 
@@ -1642,7 +1712,11 @@ function bind(){
 }
 
 if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Service Worker',e)));
-  loadState(); bind(); renderAll(); renderSyncState(); graphInit().catch(e=>{console.warn(e);graphAuthUI();}); syncSchoolHolidays(true,P().bundesland,year(),{persist:true,render:true});
+  loadState(); bind(); renderAll(); renderSyncState();
+  graphInit().catch(e=>{graphShowError('Microsoft-Initialisierung',e);graphAuthUI();});
+  syncSchoolHolidays(true,P().bundesland,year(),{persist:true,render:true}).catch(e=>{console.warn('Schulferien',e);toast('Schulferien konnten nicht aktualisiert werden; gespeicherte Daten werden verwendet.',true);});
+  window.addEventListener('unhandledrejection',e=>{console.error('Unbehandelte Promise-Ablehnung',e.reason);if(e.reason&&e.reason.code!=='redirect_started')toast('Technischer Fehler: '+((e.reason&&e.reason.code)||e.reason?.message||'unbekannt'),true);});
+  window.addEventListener('error',e=>{console.error('Globaler Fehler',e.error||e.message);});
 </script>
 </body>
 </html>
