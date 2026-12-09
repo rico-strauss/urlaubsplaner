@@ -1,0 +1,13 @@
+PASS GT default
+PASS GT migration
+PASS FA1 migration
+PASS AppFolder
+PASS MSAL
+PASS Redirect
+PASS Feldmerge
+PASS Client ID
+PASS Inline JS 1
+PASS Syntax sw.js
+PASS Syntax msal-browser-5.19.0.min.js
+PASS Syntax msal-redirect-bridge-5.19.0.min.js
+Live PC Android OneDrive nicht getestet.
