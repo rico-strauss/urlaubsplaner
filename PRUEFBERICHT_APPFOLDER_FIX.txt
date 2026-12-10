@@ -1,3 +1,0 @@
-STATISCH: PASS JavaScript-Syntax, ZIP, Client-ID, Redirect-Assets.
-MOCK: PASS Erststart-Datei-404, Root-404 als Fehler, bestehende Datei, PUT mit If-Match.
-NICHT GETESTET: echtes Microsoft-Konto, Android-Redirect, Graph-Cloud, geräteübergreifende Synchronisation.
