@@ -1,1 +1,0 @@
-AppFolder-Fix: approot GET vor Lesen und Schreiben; nur fehlende Datei-Metadaten (404) gilt als Erststart. Andere Graph-Fehler werden mit HTTP-Status weitergegeben. Live-Tests auf PC/Android stehen aus.
