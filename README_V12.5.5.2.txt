@@ -1,4 +1,0 @@
-Urlaubsplaner V12.5.5.2: OneDrive-Sync-Button und automatischer Abgleich alle 5 Sekunden bei geoeffneter, sichtbarer App. Bei ausstehenden lokalen Aenderungen: Upload; andernfalls: OneDrive abrufen und alle Felder uebernehmen. Gleichzeitige Abgleichlaeufe werden vermieden. Beim Wiederanzeigen der App wird erneut abgeglichen.
-WICHTIG: Browser wie Firefox Android drosseln oder stoppen Timer im Hintergrund; exakte 5-Sekunden-Synchronisation bei geschlossener App ist technisch nicht garantiert.
-Vor Update: JSON-Sicherungen auf PC und Smartphone erstellen; PC-Master vor der automatischen Cloud-Uebernahme in OneDrive sichern. Cloud bleibt beim Login fuehrend. Keine gleichzeitigen Aenderungen auf beiden Geraeten waehrend der Ersteinrichtung.
-Live-Test Microsoft Graph und Firefox Android ausstehend.
